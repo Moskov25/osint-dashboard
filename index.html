@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OSINT Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.x/dist/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #ffffff; --bg-sec: #f7f7f5; --bg-ter: #f1efe8;
+      --text: #1a1a18; --text-sec: #5f5e5a; --text-ter: #888780;
+      --border: rgba(0,0,0,0.12); --border-sec: rgba(0,0,0,0.2);
+      --radius-md: 8px; --radius-lg: 12px;
+      --green-bg: #eaf3de; --green-text: #3b6d11;
+      --amber-bg: #faeeda; --amber-text: #854f0b;
+      --red-bg: #fcebeb; --red-text: #a32d2d;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg-ter); color: var(--text); min-height: 100vh; }
+    .container { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
+
+    /* Header */
+    .header { margin-bottom: 2rem; }
+    .header h1 { font-size: 22px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+    .header p { font-size: 14px; color: var(--text-sec); margin-top: 6px; }
+    .header .badge-stack { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .chip { font-size: 11px; padding: 3px 10px; border-radius: 20px; border: 0.5px solid var(--border-sec); color: var(--text-sec); background: var(--bg); }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 4px; border-bottom: 0.5px solid var(--border); margin-bottom: 1.5rem; }
+    .tab { font-size: 13px; padding: 9px 16px; border: none; background: none; cursor: pointer; color: var(--text-sec); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s; display: flex; align-items: center; gap: 6px; }
+    .tab.active { color: var(--text); border-bottom-color: var(--text); font-weight: 500; }
+    .tab:hover:not(.active) { color: var(--text); }
+
+    /* Panels */
+    .panel { display: none; } .panel.active { display: block; }
+
+    /* Input row */
+    .input-row { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+    .input-row input { flex: 1; font-size: 14px; padding: 9px 13px; border: 0.5px solid var(--border-sec); border-radius: var(--radius-md); background: var(--bg); color: var(--text); outline: none; }
+    .input-row input:focus { border-color: #378add; box-shadow: 0 0 0 3px rgba(55,138,221,0.12); }
+    .btn { padding: 9px 20px; font-size: 13px; font-weight: 500; border: 0.5px solid var(--border-sec); border-radius: var(--radius-md); background: var(--bg); color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .btn:hover { background: var(--bg-sec); }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .btn-primary:hover { opacity: 0.88; }
+
+    /* Cards */
+    .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+    .card h3 { font-size: 11px; font-weight: 500; color: var(--text-ter); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 12px; }
+
+    /* KV grid */
+    .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+    .kv .k { font-size: 12px; color: var(--text-ter); margin-bottom: 2px; }
+    .kv .v { font-size: 14px; font-weight: 500; color: var(--text); }
+
+    /* Badges */
+    .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
+    .badge.ok { background: var(--green-bg); color: var(--green-text); }
+    .badge.warn { background: var(--amber-bg); color: var(--amber-text); }
+    .badge.err { background: var(--red-bg); color: var(--red-text); }
+
+    /* Social grid */
+    .social-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+    .social-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0.5px solid var(--border); border-radius: var(--radius-md); text-decoration: none; color: var(--text); background: var(--bg); transition: background 0.12s; }
+    .social-card:hover { background: var(--bg-sec); }
+    .social-icon { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .social-label { font-size: 13px; font-weight: 500; }
+    .social-url { font-size: 11px; color: var(--text-ter); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; margin-left: auto; flex-shrink: 0; }
+    .dot-ok { background: #639922; } .dot-unknown { background: var(--text-ter); }
+
+    /* DNS list */
+    .dns-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+    .dns-list li { font-size: 12px; font-family: 'Courier New', monospace; background: var(--bg-sec); padding: 5px 10px; border-radius: var(--radius-md); color: var(--text); word-break: break-all; }
+
+    /* Empty + loading states */
+    .empty { text-align: center; padding: 2.5rem 1rem; color: var(--text-ter); }
+    .empty i { font-size: 32px; display: block; margin-bottom: 10px; }
+    .empty p { font-size: 14px; }
+    .loading { color: var(--text-sec); font-size: 13px; padding: 1.5rem; text-align: center; }
+
+    /* Footer */
+    .footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 0.5px solid var(--border); font-size: 12px; color: var(--text-ter); display: flex; justify-content: space-between; align-items: center; flex-wrap: gap; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header" id="header">
+      <h1><i class="ti ti-radar" aria-hidden="true"></i>OSINT Dashboard</h1>
+      <p>Open source intelligence toolkit — social footprint, IP geolocation, DNS lookup, email analysis</p>
+      <div class="badge-stack">
+        <span class="chip">ip-api.com</span>
+        <span class="chip">dns.google</span>
+        <span class="chip">No API key required</span>
+        <span class="chip">QA Automation portfolio project</span>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" role="tab" aria-selected="true" aria-controls="panel-social" id="tab-social" onclick="switchTab('social')">
+        <i class="ti ti-user-search" aria-hidden="true"></i>Social footprint
+      </button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="panel-ip" id="tab-ip" onclick="switchTab('ip')">
+        <i class="ti ti-world" aria-hidden="true"></i>IP lookup
+      </button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="panel-domain" id="tab-domain" onclick="switchTab('domain')">
+        <i class="ti ti-server" aria-hidden="true"></i>Domain / DNS
+      </button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="panel-email" id="tab-email" onclick="switchTab('email')">
+        <i class="ti ti-mail-search" aria-hidden="true"></i>Email intel
+      </button>
+    </div>
+
+    <!-- Social Footprint Panel -->
+    <div id="panel-social" class="panel active" role="tabpanel" aria-labelledby="tab-social">
+      <div class="input-row">
+        <input id="social-input" type="text" placeholder="Enter a username (e.g. johndoe)" data-testid="social-input" autocomplete="off" />
+        <button class="btn btn-primary" onclick="lookupSocial()" data-testid="social-search-btn">
+          <i class="ti ti-search" aria-hidden="true"></i>Search
+        </button>
+      </div>
+      <div id="social-results" data-testid="social-results">
+        <div class="empty">
+          <i class="ti ti-user-question"></i>
+          <p>Enter a username to map their social footprint across 12 platforms</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- IP Lookup Panel -->
+    <div id="panel-ip" class="panel" role="tabpanel" aria-labelledby="tab-ip">
+      <div class="input-row">
+        <input id="ip-input" type="text" placeholder="Enter IP address (e.g. 8.8.8.8) or leave blank for your own IP" data-testid="ip-input" autocomplete="off" />
+        <button class="btn btn-primary" onclick="lookupIP()" data-testid="ip-lookup-btn">
+          <i class="ti ti-search" aria-hidden="true"></i>Lookup
+        </button>
+      </div>
+      <div id="ip-results" data-testid="ip-results">
+        <div class="empty">
+          <i class="ti ti-map-pin-question"></i>
+          <p>Enter an IP address to geolocate it, or leave blank to look up your own</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Domain/DNS Panel -->
+    <div id="panel-domain" class="panel" role="tabpanel" aria-labelledby="tab-domain">
+      <div class="input-row">
+        <input id="domain-input" type="text" placeholder="Enter domain (e.g. github.com)" data-testid="domain-input" autocomplete="off" />
+        <button class="btn btn-primary" onclick="lookupDomain()" data-testid="domain-lookup-btn">
+          <i class="ti ti-search" aria-hidden="true"></i>Lookup
+        </button>
+      </div>
+      <div id="domain-results" data-testid="domain-results">
+        <div class="empty">
+          <i class="ti ti-server-cog"></i>
+          <p>Enter a domain to retrieve A, MX, and NS DNS records</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Email Intel Panel -->
+    <div id="panel-email" class="panel" role="tabpanel" aria-labelledby="tab-email">
+      <div class="input-row">
+        <input id="email-input" type="text" placeholder="Enter email address (e.g. user@example.com)" data-testid="email-input" autocomplete="off" />
+        <button class="btn btn-primary" onclick="lookupEmail()" data-testid="email-analyse-btn">
+          <i class="ti ti-search" aria-hidden="true"></i>Analyse
+        </button>
+      </div>
+      <div id="email-results" data-testid="email-results">
+        <div class="empty">
+          <i class="ti ti-mail-off"></i>
+          <p>Enter an email to extract structure, classify domain type, and verify MX records</p>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span>OSINT Dashboard · Portfolio project by Hope Sinha</span>
+      <span>Built with Playwright · Pytest · Page Object Model</span>
+    </footer>
+  </div>
+
+  <script>
+    const PLATFORMS = [
+      { name: 'GitHub',      base: 'https://github.com/',                     icon: 'ti-brand-github',     color: '#2c2c2a', bg: '#f1efe8' },
+      { name: 'Twitter / X', base: 'https://twitter.com/',                    icon: 'ti-brand-x',          color: '#042c53', bg: '#e6f1fb' },
+      { name: 'Instagram',   base: 'https://instagram.com/',                  icon: 'ti-brand-instagram',  color: '#4b1528', bg: '#fbeaf0' },
+      { name: 'Reddit',      base: 'https://reddit.com/user/',                icon: 'ti-brand-reddit',     color: '#4a1b0c', bg: '#faece7' },
+      { name: 'LinkedIn',    base: 'https://linkedin.com/in/',                icon: 'ti-brand-linkedin',   color: '#042c53', bg: '#e6f1fb' },
+      { name: 'YouTube',     base: 'https://youtube.com/@',                   icon: 'ti-brand-youtube',    color: '#501313', bg: '#fcebeb' },
+      { name: 'TikTok',      base: 'https://tiktok.com/@',                   icon: 'ti-brand-tiktok',     color: '#2c2c2a', bg: '#f1efe8' },
+      { name: 'Pinterest',   base: 'https://pinterest.com/',                  icon: 'ti-brand-pinterest',  color: '#501313', bg: '#fcebeb' },
+      { name: 'Dev.to',      base: 'https://dev.to/',                         icon: 'ti-brand-devto',      color: '#2c2c2a', bg: '#f1efe8' },
+      { name: 'Hashnode',    base: 'https://hashnode.com/@',                  icon: 'ti-brand-hashnode',   color: '#26215c', bg: '#eeedfe' },
+      { name: 'HackerNews',  base: 'https://news.ycombinator.com/user?id=',   icon: 'ti-brand-ycombinator',color: '#412402', bg: '#faeeda' },
+      { name: 'GitLab',      base: 'https://gitlab.com/',                     icon: 'ti-brand-gitlab',     color: '#4a1b0c', bg: '#faece7' },
+    ];
+
+    function switchTab(name) {
+      ['social', 'ip', 'domain', 'email'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('active', t === name);
+        document.getElementById('tab-' + t).setAttribute('aria-selected', t === name);
+        document.getElementById('panel-' + t).classList.toggle('active', t === name);
+      });
+    }
+
+    function lookupSocial() {
+      const u = document.getElementById('social-input').value.trim();
+      if (!u) return;
+      const el = document.getElementById('social-results');
+      el.innerHTML = '<div class="loading"><i class="ti ti-loader-2 ti-spin"></i> Building profile links...</div>';
+      setTimeout(() => {
+        let html = `<div class="card">
+          <h3>Social footprint for "${u}"</h3>
+          <p style="font-size:12px;color:var(--text-ter);margin-bottom:12px">Click any card to check if the profile exists. Dot color shows verification status.</p>
+          <div class="social-grid" data-testid="social-grid">`;
+        PLATFORMS.forEach(p => {
+          const url = p.base + encodeURIComponent(u);
+          html += `<a class="social-card" href="${url}" target="_blank" rel="noopener noreferrer" data-platform="${p.name.toLowerCase()}" aria-label="Check ${p.name} profile for ${u}">
+            <div class="social-icon" style="background:${p.bg};color:${p.color}"><i class="ti ${p.icon}" aria-hidden="true"></i></div>
+            <div style="min-width:0">
+              <div class="social-label">${p.name}</div>
+              <div class="social-url">${p.base}${u}</div>
+            </div>
+            <div class="dot dot-unknown" title="Click to verify"></div>
+          </a>`;
+        });
+        html += `</div></div>
+        <div class="card">
+          <h3>OSINT note</h3>
+          <p style="font-size:13px;color:var(--text-sec)">For automated enumeration across 300+ platforms, tools like <strong>Sherlock</strong> perform HTTP status checks programmatically. This dashboard generates direct profile URLs for manual verification. Use responsibly and ethically.</p>
+        </div>`;
+        el.innerHTML = html;
+      }, 500);
+    }
+
+    async function lookupIP() {
+      const val = document.getElementById('ip-input').value.trim();
+      const el = document.getElementById('ip-results');
+      el.innerHTML = '<div class="loading"><i class="ti ti-loader-2 ti-spin"></i> Fetching geolocation data...</div>';
+      try {
+        const url = val
+          ? `https://ip-api.com/json/${val}?fields=status,message,country,regionName,city,zip,lat,lon,timezone,isp,org,as,query,mobile,proxy,hosting`
+          : `https://ip-api.com/json/?fields=status,message,country,regionName,city,zip,lat,lon,timezone,isp,org,as,query,mobile,proxy,hosting`;
+        const r = await fetch(url);
+        const d = await r.json();
+        if (d.status !== 'success') {
+          el.innerHTML = `<div class="card"><p style="color:#a32d2d;font-size:14px"><i class="ti ti-alert-circle"></i> ${d.message || 'Lookup failed'}</p></div>`;
+          return;
+        }
+        const flags = [];
+        if (d.proxy) flags.push('<span class="badge warn"><i class="ti ti-shield-half-filled" aria-hidden="true"></i>Proxy detected</span>');
+        if (d.hosting) flags.push('<span class="badge warn"><i class="ti ti-building" aria-hidden="true"></i>Datacenter / hosting</span>');
+        if (d.mobile) flags.push('<span class="badge ok"><i class="ti ti-device-mobile" aria-hidden="true"></i>Mobile network</span>');
+        if (!d.proxy && !d.hosting && !d.mobile) flags.push('<span class="badge ok"><i class="ti ti-home" aria-hidden="true"></i>Residential</span>');
+        el.innerHTML = `
+          <div class="card" data-testid="ip-geo-card">
+            <h3>IP geolocation</h3>
+            <div class="kv-grid">
+              <div class="kv"><div class="k">IP address</div><div class="v" data-testid="ip-address">${d.query}</div></div>
+              <div class="kv"><div class="k">Country</div><div class="v" data-testid="ip-country">${d.country}</div></div>
+              <div class="kv"><div class="k">Region</div><div class="v">${d.regionName}</div></div>
+              <div class="kv"><div class="k">City</div><div class="v" data-testid="ip-city">${d.city}</div></div>
+              <div class="kv"><div class="k">Timezone</div><div class="v">${d.timezone}</div></div>
+              <div class="kv"><div class="k">Coordinates</div><div class="v">${d.lat.toFixed(4)}, ${d.lon.toFixed(4)}</div></div>
+            </div>
+          </div>
+          <div class="card" data-testid="ip-network-card">
+            <h3>Network intel</h3>
+            <div class="kv-grid">
+              <div class="kv"><div class="k">ISP</div><div class="v" data-testid="ip-isp">${d.isp}</div></div>
+              <div class="kv"><div class="k">Organisation</div><div class="v">${d.org}</div></div>
+              <div class="kv"><div class="k">ASN</div><div class="v">${d.as}</div></div>
+              <div class="kv"><div class="k">Type</div><div class="v">${flags.join(' ')}</div></div>
+            </div>
+          </div>`;
+      } catch (e) {
+        el.innerHTML = `<div class="card"><p style="font-size:14px;color:var(--text-sec)"><i class="ti ti-wifi-off"></i> Could not fetch data. Check connectivity and try again.</p></div>`;
+      }
+    }
+
+    async function lookupDomain() {
+      const raw = document.getElementById('domain-input').value.trim();
+      const d = raw.replace(/^https?:\/\//, '').replace(/\/.*/, '').trim();
+      if (!d) return;
+      const el = document.getElementById('domain-results');
+      el.innerHTML = '<div class="loading"><i class="ti ti-loader-2 ti-spin"></i> Querying DNS records...</div>';
+      try {
+        const [aRes, mxRes, nsRes] = await Promise.all([
+          fetch(`https://dns.google/resolve?name=${d}&type=A`).then(r => r.json()),
+          fetch(`https://dns.google/resolve?name=${d}&type=MX`).then(r => r.json()),
+          fetch(`https://dns.google/resolve?name=${d}&type=NS`).then(r => r.json()),
+        ]);
+        const renderList = (res) => {
+          const ans = res.Answer || [];
+          if (!ans.length) return '<li style="color:var(--text-ter)">No records found</li>';
+          return ans.map(r => `<li>${r.data}</li>`).join('');
+        };
+        el.innerHTML = `
+          <div class="card" data-testid="dns-a-card"><h3>A records (IPv4)</h3><ul class="dns-list" data-testid="dns-a-list">${renderList(aRes)}</ul></div>
+          <div class="card" data-testid="dns-mx-card"><h3>MX records (mail servers)</h3><ul class="dns-list" data-testid="dns-mx-list">${renderList(mxRes)}</ul></div>
+          <div class="card" data-testid="dns-ns-card"><h3>NS records (nameservers)</h3><ul class="dns-list" data-testid="dns-ns-list">${renderList(nsRes)}</ul></div>`;
+      } catch (e) {
+        el.innerHTML = `<div class="card"><p style="font-size:14px;color:var(--text-sec)"><i class="ti ti-wifi-off"></i> DNS lookup failed. Check the domain and try again.</p></div>`;
+      }
+    }
+
+    function lookupEmail() {
+      const email = document.getElementById('email-input').value.trim();
+      if (!email || !email.includes('@')) return;
+      const [user, domain] = email.split('@');
+      const el = document.getElementById('email-results');
+      el.innerHTML = '<div class="loading"><i class="ti ti-loader-2 ti-spin"></i> Analysing email address...</div>';
+      const isDisposable = ['mailinator', 'guerrillamail', 'tempmail', 'throwam', 'yopmail', 'sharklasers', 'trashmail'].some(d => domain.includes(d));
+      const isPersonal = ['gmail', 'yahoo', 'hotmail', 'outlook', 'protonmail', 'icloud', 'rediffmail'].some(d => domain.includes(d));
+      const typeLabel = isDisposable
+        ? '<span class="badge err"><i class="ti ti-trash" aria-hidden="true"></i>Disposable</span>'
+        : isPersonal
+          ? '<span class="badge ok"><i class="ti ti-user" aria-hidden="true"></i>Personal / free</span>'
+          : '<span class="badge warn"><i class="ti ti-building" aria-hidden="true"></i>Corporate / custom</span>';
+      setTimeout(() => {
+        el.innerHTML = `
+          <div class="card" data-testid="email-structure-card">
+            <h3>Email structure</h3>
+            <div class="kv-grid">
+              <div class="kv"><div class="k">Username</div><div class="v" data-testid="email-user">${user}</div></div>
+              <div class="kv"><div class="k">Domain</div><div class="v" data-testid="email-domain">${domain}</div></div>
+              <div class="kv"><div class="k">Type</div><div class="v" data-testid="email-type">${typeLabel}</div></div>
+              <div class="kv"><div class="k">Username length</div><div class="v">${user.length} chars</div></div>
+            </div>
+          </div>
+          <div class="card" data-testid="email-dns-card">
+            <h3>Domain deliverability check</h3>
+            <div id="email-dns-result" data-testid="email-dns-result"><span style="font-size:13px;color:var(--text-ter)">Checking MX records...</span></div>
+          </div>`;
+        fetch(`https://dns.google/resolve?name=${domain}&type=MX`)
+          .then(r => r.json())
+          .then(d => {
+            const ans = d.Answer || [];
+            const dnsEl = document.getElementById('email-dns-result');
+            if (ans.length) {
+              dnsEl.innerHTML = `<span class="badge ok" style="margin-bottom:8px;display:inline-flex"><i class="ti ti-check" aria-hidden="true"></i>Mail server found — domain is active</span><ul class="dns-list" style="margin-top:8px">${ans.map(r => `<li>${r.data}</li>`).join('')}</ul>`;
+            } else {
+              dnsEl.innerHTML = `<span class="badge err"><i class="ti ti-x" aria-hidden="true"></i>No MX records — domain may not accept mail</span>`;
+            }
+          })
+          .catch(() => { document.getElementById('email-dns-result').textContent = 'DNS check failed.'; });
+      }, 400);
+    }
+
+    // Keyboard enter support
+    ['social-input', 'ip-input', 'domain-input', 'email-input'].forEach((id, i) => {
+      const fns = [lookupSocial, lookupIP, lookupDomain, lookupEmail];
+      document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') fns[i](); });
+    });
+  </script>
+</body>
+</html>
