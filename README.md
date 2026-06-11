@@ -126,8 +126,7 @@ pytest tests/test_cases/test_navigation.py -v
 
 ## Author
 
-**Hope Sinha** — QA Automation Engineer  
-[LinkedIn](https://linkedin.com/in/YOUR_PROFILE) · [GitHub](https://github.com/YOUR_USERNAME)
+**Himanshu Sinha** — QA Automation Engineer  
 
 ---
 
